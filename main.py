@@ -51,10 +51,27 @@ LINE = (
 )
 
 
+def resolve_output_dir() -> str:
+    """Pick where entry.txt goes, preferring the kit's output dir.
+
+    $MAKEFUN_OUTPUT_DIR wins when set; otherwise try /output (the
+    judge's directory). If /output cannot be created — e.g. running
+    locally without root — fall back to ./output next to main.py so
+    the entry still lands somewhere instead of crashing.
+    """
+    preferred = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    for candidate in (preferred, os.path.join(os.path.dirname(__file__), "output")):
+        try:
+            os.makedirs(candidate, exist_ok=True)
+        except OSError:
+            continue
+        return candidate
+    return preferred
+
+
 def main() -> int:
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    out_dir = resolve_output_dir()
     path = os.path.join(out_dir, "entry.txt")
-    os.makedirs(out_dir, exist_ok=True)
     expected = (LINE + "\n").encode("utf-8")
     with open(path, "wb") as f:
         f.write(expected)
